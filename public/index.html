@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crypto Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2e3a;
+    --text: #e6e8ee;
+    --muted: #8b8fa3;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --accent: #6c8cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 16px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 1.5rem; margin: 0; }
+  #status { color: var(--muted); font-size: 0.85rem; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card img { width: 28px; height: 28px; border-radius: 50%; }
+  .card .name { font-weight: 600; }
+  .card .symbol { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+  .price { font-size: 1.4rem; font-weight: 700; margin: 4px 0; }
+  .change { font-weight: 600; font-size: 0.9rem; }
+  .change.up { color: var(--green); }
+  .change.down { color: var(--red); }
+  .meta { color: var(--muted); font-size: 0.75rem; margin-top: 8px; }
+  .error {
+    background: #3a1a1a;
+    border: 1px solid var(--red);
+    color: #ffb3b3;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🪙 Live Crypto Dashboard</h1>
+      <span id="status">Loading…</span>
+    </header>
+
+    <div id="error-box"></div>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script>
+    const REFRESH_MS = 30000; // refresh every 30 seconds
+    const grid = document.getElementById('grid');
+    const status = document.getElementById('status');
+    const errorBox = document.getElementById('error-box');
+
+    function formatCurrency(num) {
+      if (num == null) return '—';
+      return num.toLocaleString('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: num < 1 ? 4 : 2,
+        maximumFractionDigits: num < 1 ? 6 : 2
+      });
+    }
+
+    function formatCompact(num) {
+      if (num == null) return '—';
+      return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(num);
+    }
+
+    function renderCoins(coins) {
+      grid.innerHTML = coins.map(coin => {
+        const change = coin.price_change_percentage_24h ?? 0;
+        const direction = change >= 0 ? 'up' : 'down';
+        const arrow = change >= 0 ? '▲' : '▼';
+        return `
+          <div class="card">
+            <div class="card-top">
+              <img src="${coin.image}" alt="${coin.name} logo" />
+              <div>
+                <div class="name">${coin.name}</div>
+                <div class="symbol">${coin.symbol}</div>
+              </div>
+            </div>
+            <div class="price">${formatCurrency(coin.current_price)}</div>
+            <div class="change ${direction}">${arrow} ${Math.abs(change).toFixed(2)}% (24h)</div>
+            <div class="meta">Market Cap: ${formatCompact(coin.market_cap)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch('/api/coins');
+        if (!res.ok) throw new Error(`Server responded with ${res.status}`);
+        const data = await res.json();
+        renderCoins(data);
+        errorBox.innerHTML = '';
+        status.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        console.error(err);
+        errorBox.innerHTML = `<div class="error">⚠️ Could not load live data: ${err.message}</div>`;
+        status.textContent = 'Update failed';
+      }
+    }
+
+    loadData();
+    setInterval(loadData, REFRESH_MS);
+  </script>
+</body>
+</html>

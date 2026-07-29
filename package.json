@@ -1,0 +1,15 @@
+{
+  "name": "mini-coingecko-dashboard",
+  "version": "1.0.0",
+  "description": "A mini Express app that fetches live crypto data from CoinGecko and displays it on a dashboard",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-fetch": "^2.7.0"
+  }
+}
